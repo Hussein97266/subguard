@@ -1,0 +1,227 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { describe, expect, it, vi } from "vitest";
+import {
+  buildEnabledProfileMap,
+  executeReminderRun,
+  findDueSubscriptions,
+  findDueWarranties,
+  verifyCronAuthorization,
+  type EmailSender,
+} from "@/lib/email/reminderEngine";
+import {
+  buildSubscriptionReminderEmail,
+  buildWarrantyReminderEmail,
+} from "@/lib/email/templates";
+import type {
+  ProfileRow,
+  SubscriptionRow,
+  WarrantyRow,
+} from "@/lib/storage/cloudStorage";
+
+const baseProfile: ProfileRow = {
+  id: "u1",
+  email: "user@example.com",
+  default_currency: "USD",
+  email_reminders_enabled: true,
+  plan_tier: "free",
+  created_at: "2026-11-01T00:00:00Z",
+};
+
+const makeSubRow = (overrides: Partial<SubscriptionRow> = {}): SubscriptionRow => ({
+  id: "sub-1",
+  user_id: "u1",
+  name: "Claude Pro",
+  category: "ai",
+  amount: 20,
+  currency: "USD",
+  billing_cycle: "monthly",
+  is_free_trial: true,
+  next_renewal_date: "2026-12-01",
+  reminder_days_before: 2,
+  cancel_url: "https://claude.ai/settings/billing",
+  notes: "",
+  status: "active",
+  last_reminded_for_date: null,
+  created_at: "2026-11-01T00:00:00Z",
+  updated_at: "2026-11-01T00:00:00Z",
+  ...overrides,
+});
+
+const makeWarrantyRow = (overrides: Partial<WarrantyRow> = {}): WarrantyRow => ({
+  id: "war-1",
+  user_id: "u1",
+  product_name: 'MacBook Pro 14"',
+  retailer: "Apple",
+  purchase_date: "2025-12-13",
+  warranty_months: 12,
+  expiry_date: "2026-12-13",
+  price: 1999,
+  currency: "USD",
+  serial_number: "C02XYZ",
+  receipt_path: null,
+  notes: "",
+  last_reminded_for_date: null,
+  created_at: "2026-11-01T00:00:00Z",
+  updated_at: "2026-11-01T00:00:00Z",
+  ...overrides,
+});
+
+describe("reminderEngine and email templates", () => {
+  it("verifies bearer cron secret with constant-time check", () => {
+    expect(verifyCronAuthorization("Bearer super-secret", "super-secret")).toBe(true);
+    expect(verifyCronAuthorization("Bearer wrong-secret", "super-secret")).toBe(false);
+    expect(verifyCronAuthorization("Basic super-secret", "super-secret")).toBe(false);
+    expect(verifyCronAuthorization(null, "super-secret")).toBe(false);
+    expect(verifyCronAuthorization("Bearer super-secret", null)).toBe(false);
+  });
+
+  it("matches due subscriptions within reminder_days_before and enforces idempotency", () => {
+    const profiles = buildEnabledProfileMap([
+      baseProfile,
+      { ...baseProfile, id: "u2", email: "disabled@example.com", email_reminders_enabled: false },
+    ]);
+    const today = "2026-11-29";
+
+    const due = findDueSubscriptions(
+      [
+        makeSubRow({ id: "due-2d", next_renewal_date: "2026-12-01", reminder_days_before: 2 }),
+        makeSubRow({ id: "already-sent", next_renewal_date: "2026-12-01", last_reminded_for_date: "2026-12-01" }),
+        makeSubRow({ id: "too-far", next_renewal_date: "2026-12-03", reminder_days_before: 2 }),
+        makeSubRow({ id: "custom-7d", next_renewal_date: "2026-12-05", reminder_days_before: 7 }),
+        makeSubRow({ id: "paused", status: "paused", next_renewal_date: "2026-11-30" }),
+        makeSubRow({ id: "disabled-user", user_id: "u2", next_renewal_date: "2026-11-30" }),
+      ],
+      profiles,
+      today,
+    );
+
+    expect(due.map((d) => d.subscription.id)).toEqual(["due-2d", "custom-7d"]);
+  });
+
+  it("matches warranties inside the 14-day window and skips already-reminded items", () => {
+    const profiles = buildEnabledProfileMap([baseProfile]);
+    const today = "2026-11-29";
+
+    const due = findDueWarranties(
+      [
+        makeWarrantyRow({ id: "at-14d", expiry_date: "2026-12-13" }),
+        makeWarrantyRow({ id: "at-15d", expiry_date: "2026-12-14" }),
+        makeWarrantyRow({ id: "expired", expiry_date: "2026-11-28" }),
+        makeWarrantyRow({ id: "already", expiry_date: "2026-12-05", last_reminded_for_date: "2026-12-05" }),
+      ],
+      profiles,
+      today,
+    );
+
+    expect(due.map((d) => [d.warranty.id, d.daysRemaining])).toEqual([["at-14d", 14]]);
+  });
+
+  it("dispatches emails and updates last_reminded_for_date only after successful send", async () => {
+    const updateCalls: Array<{ table: string; id: string; date: string }> = [];
+
+    const supabase = {
+      from: vi.fn((table: string) => {
+        if (table === "profiles") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(async () => ({ data: [baseProfile], error: null })),
+            })),
+          };
+        }
+        if (table === "subscriptions") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(async () => ({
+                data: [makeSubRow({ id: "s-ok" }), makeSubRow({ id: "s-fail" })],
+                error: null,
+              })),
+            })),
+            update: vi.fn((payload: { last_reminded_for_date: string }) => ({
+              eq: vi.fn(async (_col: string, id: string) => {
+                updateCalls.push({ table, id, date: payload.last_reminded_for_date });
+                return { error: null };
+              }),
+            })),
+          };
+        }
+        if (table === "warranties") {
+          return {
+            select: vi.fn(async () => ({
+              data: [makeWarrantyRow({ id: "w-ok", expiry_date: "2026-12-10" })],
+              error: null,
+            })),
+            update: vi.fn((payload: { last_reminded_for_date: string }) => ({
+              eq: vi.fn(async (_col: string, id: string) => {
+                updateCalls.push({ table, id, date: payload.last_reminded_for_date });
+                return { error: null };
+              }),
+            })),
+          };
+        }
+        throw new Error(`Unexpected table ${table}`);
+      }),
+    } as unknown as SupabaseClient;
+
+    let callIdx = 0;
+    const emailSender: EmailSender = {
+      send: vi.fn(async () => {
+        callIdx += 1;
+        if (callIdx === 2) {
+          return { error: { message: "Resend temporary failure" } };
+        }
+        return { error: null };
+      }),
+    };
+
+    const summary = await executeReminderRun({
+      supabase,
+      emailSender,
+      fromEmail: "SubGuard <alerts@subguard.app>",
+      appUrl: "https://subguard.app",
+      todayIso: "2026-11-29",
+    });
+
+    expect(summary.matchedSubscriptions).toBe(2);
+    expect(summary.sentSubscriptions).toBe(1);
+    expect(summary.matchedWarranties).toBe(1);
+    expect(summary.sentWarranties).toBe(1);
+    expect(summary.errors).toHaveLength(1);
+    expect(updateCalls).toEqual([
+      { table: "subscriptions", id: "s-ok", date: "2026-12-01" },
+      { table: "warranties", id: "w-ok", date: "2026-12-10" },
+    ]);
+  });
+
+  it("HTML-escapes user data in rendered reminder emails", () => {
+    const subEmail = buildSubscriptionReminderEmail({
+      serviceName: "<script>alert(1)</script>",
+      amount: 9.99,
+      currency: "USD",
+      billingCycle: "monthly",
+      targetDate: "2026-12-01",
+      daysRemaining: 1,
+      isFreeTrial: true,
+      cancelUrl: "https://example.com/cancel",
+      appUrl: "https://subguard.app",
+    });
+
+    expect(subEmail.html).not.toContain("<script>");
+    expect(subEmail.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(subEmail.html).toContain("Cancel Now");
+
+    const warEmail = buildWarrantyReminderEmail({
+      productName: 'TV "55" <OLED>',
+      retailer: "Store & Co",
+      purchaseDate: "2025-12-01",
+      expiryDate: "2026-12-01",
+      daysRemaining: 2,
+      price: 1200,
+      currency: "USD",
+      serialNumber: "SN-1",
+      appUrl: "https://subguard.app",
+    });
+
+    expect(warEmail.html).toContain("TV &quot;55&quot; &lt;OLED&gt;");
+    expect(warEmail.html).toContain("Store &amp; Co");
+  });
+});

@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  getAppUrl,
+  getCronSecret,
+  getResendConfig,
+  getSupabasePublicConfig,
+  getSupabaseServiceRoleConfig,
+  isResendConfigured,
+  isSupabaseConfigured,
+} from "@/lib/env";
+import {
+  formatCountdownLabel,
+  formatCurrencyAmount,
+  formatIsoDateDisplay,
+  getDictionary,
+} from "@/lib/i18n";
+
+describe("i18n and env helpers", () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it("provides complete EN (LTR) and AR (RTL) dictionaries and formatters", () => {
+    const enDict = getDictionary("en");
+    const arDict = getDictionary("ar");
+
+    expect(enDict.meta.dir).toBe("ltr");
+    expect(arDict.meta.dir).toBe("rtl");
+    expect(arDict.nav.warranties).toBeTruthy();
+
+    expect(formatCurrencyAmount(15.49, "USD", "en")).toContain("15.49");
+    expect(formatCurrencyAmount(1500, "JPY", "en")).not.toContain(".00");
+    expect(formatIsoDateDisplay("2026-12-01", "en")).toContain("2026");
+
+    expect(formatCountdownLabel(0, "en")).toBe("Today");
+    expect(formatCountdownLabel(1, "en")).toBe("Tomorrow");
+    expect(formatCountdownLabel(5, "en")).toBe("In 5 days");
+
+    expect(formatCountdownLabel(0, "ar")).toBe("اليوم");
+    expect(formatCountdownLabel(1, "ar")).toBe("غداً");
+    expect(formatCountdownLabel(2, "ar")).toBe("خلال يومين");
+    expect(formatCountdownLabel(5, "ar")).toBe("خلال 5 أيام");
+  });
+
+  it("falls back gracefully when Supabase/Resend env vars are missing or invalid", () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.RESEND_API_KEY;
+    delete process.env.CRON_SECRET;
+
+    expect(isSupabaseConfigured()).toBe(false);
+    expect(getSupabasePublicConfig()).toBeNull();
+    expect(getSupabaseServiceRoleConfig()).toBeNull();
+    expect(isResendConfigured()).toBe(false);
+    expect(getResendConfig()).toBeNull();
+    expect(getCronSecret()).toBeNull();
+    expect(getAppUrl()).toBe("http://localhost:3000");
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "not-a-valid-url";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+    expect(getSupabasePublicConfig()).toBeNull();
+  });
+});
