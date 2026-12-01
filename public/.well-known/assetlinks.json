@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.subguard_eta.twa",
+        "sha256_cert_fingerprints": ["E5:FD:22:7B:CF:7E:64:0B:38:34:7A:C9:6A:6B:2D:D8:9E:54:F9:5B:84:B2:43:1A:3B:94:C6:4B:88:C2:4B:3E"]
+      }
+    }]
