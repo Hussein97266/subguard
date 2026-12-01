@@ -19,6 +19,7 @@ import { useI18n } from "@/context/I18nContext";
 import { useTheme } from "@/context/ThemeContext";
 import { downloadCsvExport, downloadJsonBackup } from "@/lib/domain/exportData";
 import {
+  CURRENCY_META,
   SUPPORTED_CURRENCIES,
   THEME_MODES,
   type CurrencyCode,
@@ -175,7 +176,7 @@ export default function SettingsPage() {
                 }`}
               >
                 <Globe className="h-3.5 w-3.5" />
-                <span>English (LTR)</span>
+                <span>{t.settings.languageEnglishBtn}</span>
               </button>
               <button
                 type="button"
@@ -187,7 +188,7 @@ export default function SettingsPage() {
                 }`}
               >
                 <Globe className="h-3.5 w-3.5" />
-                <span>العربية (RTL)</span>
+                <span>{t.settings.languageArabicBtn}</span>
               </button>
             </div>
           </div>
@@ -209,7 +210,7 @@ export default function SettingsPage() {
             >
               {SUPPORTED_CURRENCIES.map((code) => (
                 <option key={code} value={code}>
-                  {code}
+                  {code} — {locale === "ar" ? CURRENCY_META[code].nameAr : CURRENCY_META[code].nameEn}
                 </option>
               ))}
             </select>
@@ -299,24 +300,34 @@ export default function SettingsPage() {
 
       {/* Demo & Local Data Utilities */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => void loadSampleData()}
-            className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
-          >
-            {t.common.loadSampleData}
-          </button>
-          {mode === "guest" && (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              {t.settings.dataUtilitiesSection}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {t.settings.dataUtilitiesDesc}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => void clearLocalData()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
+              onClick={() => void loadSampleData()}
+              className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{t.common.clearAllData}</span>
+              {t.common.loadSampleData}
             </button>
-          )}
+            {mode === "guest" && (
+              <button
+                type="button"
+                onClick={() => void clearLocalData()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{t.common.clearAllData}</span>
+              </button>
+            )}
+          </div>
         </div>
       </section>
     </div>

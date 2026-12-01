@@ -12,6 +12,8 @@ export const ar: TranslationDictionary = {
     subscriptions: "الاشتراكات",
     warranties: "الضمانات",
     settings: "الإعدادات",
+    primaryNav: "القائمة الرئيسية",
+    mobileNav: "قائمة الجوال",
   },
   guestBanner: {
     title: "وضع الضيف — يتم حفظ بياناتك محلياً على هذا الجهاز.",
@@ -22,6 +24,8 @@ export const ar: TranslationDictionary = {
     migratedSuccess: "تم نقل {subs} اشتراك و {warranties} ضمان إلى حسابك السحابي بنجاح.",
     syncFailed: "تعذر إكمال المزامنة السحابية. بياناتك المحلية محفوظة بأمان.",
     retrySync: "إعادة المزامنة",
+    ariaLabel: "إشعار وضع الضيف",
+    migrationFailedFallback: "تعذرت عملية المزامنة السحابية.",
   },
   common: {
     save: "حفظ",
@@ -53,10 +57,12 @@ export const ar: TranslationDictionary = {
     resetZoom: "إعادة الضبط",
     download: "تنزيل",
     perMonthShort: "/شهر",
+    daysShort: "{days} أيام",
   },
   dashboard: {
     title: "معدل الإنفاق والتنبيهات",
     subtitle: "نظرة فورية على الإنفاق المتكرر، التجارب المجانية، وحماية الضمانات.",
+    summaryAriaLabel: "ملخص معدل الإنفاق",
     monthlySpend: "الإنفاق الشهري",
     annualizedSpend: "الإنفاق السنوي",
     activeSubscriptions: "الاشتراكات النشطة",
@@ -107,6 +113,7 @@ export const ar: TranslationDictionary = {
     normalizedMonthly: "يعادل {amount}/شهر",
     fields: {
       serviceName: "اسم الخدمة",
+      serviceNamePlaceholder: "Netflix، ChatGPT Plus…",
       category: "الفئة",
       amount: "المبلغ",
       currency: "العملة",
@@ -116,8 +123,15 @@ export const ar: TranslationDictionary = {
       trialEndDate: "تاريخ انتهاء التجربة",
       reminderLeadDays: "توقيت التنبيه المسبق",
       cancelUrl: "رابط الإلغاء الرسمي",
+      cancelUrlPlaceholder: "https://...",
       status: "الحالة",
       notes: "ملاحظات",
+    },
+    validation: {
+      nameRequired: "اسم الخدمة مطلوب.",
+      amountInvalid: "يرجى إدخال مبلغ صحيح غير سالب.",
+      cancelUrlInvalid: "يجب أن يبدأ رابط الإلغاء بـ http:// أو https://",
+      saveFailed: "تعذر حفظ الاشتراك.",
     },
     cycles: {
       weekly: "أسبوعي",
@@ -169,17 +183,27 @@ export const ar: TranslationDictionary = {
     expiresOn: "ينتهي في",
     purchasedOn: "تاريخ الشراء",
     monthsSuffix: "أشهر",
-    claimWindowBadge: "نافذة المطالبة (<=14 يوم)",
+    monthsShort: "{months} شهر",
+    claimWindowBadge: "نافذة المطالبة (≤ 14 يوماً)",
     serialLabel: "الرقم التسلسلي",
+    receiptPreviewAlt: "معاينة الفاتورة",
     fields: {
       productName: "اسم المنتج",
+      productNamePlaceholder: 'MacBook Pro 14"، تلفاز LG OLED…',
       retailer: "العلامة التجارية / المتجر",
+      retailerPlaceholder: "متجر أبل، أمازون، إكسترا…",
       purchaseDate: "تاريخ الشراء",
       warrantyMonths: "مدة الضمان (بالأشهر)",
       price: "سعر الشراء",
       currency: "العملة",
       serialNumber: "الرقم التسلسلي",
       notes: "ملاحظات",
+    },
+    validation: {
+      productNameRequired: "اسم المنتج مطلوب.",
+      monthsInvalid: "يجب أن تكون مدة الضمان شهراً واحداً على الأقل.",
+      priceInvalid: "يجب أن يكون سعر الشراء رقماً غير سالب.",
+      saveFailed: "تعذر حفظ الضمان.",
     },
     statuses: {
       active: "ساري",
@@ -204,6 +228,8 @@ export const ar: TranslationDictionary = {
     preferencesSection: "التفضيلات",
     themeLabel: "المظهر",
     languageLabel: "اللغة",
+    languageEnglishBtn: "English (EN)",
+    languageArabicBtn: "العربية (عربي)",
     defaultCurrencyLabel: "عملة العرض المفضلة",
     emailAlertsLabel: "تنبيهات البريد الإلكتروني التلقائية",
     emailAlertsDesc:
@@ -213,6 +239,8 @@ export const ar: TranslationDictionary = {
     exportJsonBtn: "تصدير JSON",
     exportCsvBtn: "تصدير CSV",
     emailAlertsSignInHint: "سجّل الدخول لتفعيل استلام تنبيهات البريد التلقائية.",
+    dataUtilitiesSection: "البيانات التجريبية والمحلية",
+    dataUtilitiesDesc: "جرّب SubGuard ببيانات واقعية أو امسح البيانات المحفوظة محلياً لوضع الضيف.",
   },
   auth: {
     title: "النسخ الاحتياطي وتفعيل التنبيهات",
@@ -226,5 +254,8 @@ export const ar: TranslationDictionary = {
     unavailableTitle: "وضع الضيف المحلي (السحابة غير مهيأة)",
     unavailableDesc:
       "أضف NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY في ملف .env.local لتفعيل الدخول.",
+    googleFailed: "تعذر تسجيل الدخول عبر Google.",
+    magicLinkFailed: "تعذر إرسال رابط الدخول.",
+    supabaseUnavailable: "إعدادات Supabase غير مهيأة.",
   },
 };

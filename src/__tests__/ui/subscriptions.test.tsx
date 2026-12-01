@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SubscriptionsPage from "@/app/subscriptions/page";
 import { AppProviders } from "@/context/AppProviders";
+import { LOCALE_STORAGE_KEY } from "@/context/I18nContext";
 import * as icsModule from "@/lib/domain/icsGenerator";
 
 vi.mock("next/navigation", () => ({
@@ -65,5 +66,34 @@ describe("SubscriptionsPage UI", () => {
     });
 
     icsSpy.mockRestore();
+  });
+
+  it("renders SubscriptionsPage and localized validation messages in Arabic RTL", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "ar");
+    const user = userEvent.setup();
+
+    render(
+      <AppProviders>
+        <SubscriptionsPage />
+      </AppProviders>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /الاشتراكات والتجارب المجانية/i }),
+    ).toBeInTheDocument();
+
+    const customBtns = screen.getAllByRole("button", { name: /اشتراك مخصص/i });
+    await user.click(customBtns[0]);
+
+    expect(
+      await screen.findByRole("heading", { name: /إضافة اشتراك أو تجربة مجانية/i }),
+    ).toBeInTheDocument();
+
+    // Enter whitespace only to verify localized Arabic client validation
+    await user.type(screen.getByLabelText(/اسم الخدمة/i), "   ");
+    await user.type(screen.getByLabelText(/المبلغ/i), "10");
+    await user.click(screen.getByRole("button", { name: /^حفظ$/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("اسم الخدمة مطلوب.");
   });
 });

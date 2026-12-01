@@ -15,6 +15,7 @@ import { buildSampleSubscriptions, buildSampleWarranties } from "@/lib/domain/sa
 import type {
   CreateSubscriptionInput,
   CreateWarrantyInput,
+  LocaleCode,
   Subscription,
   UpdateSubscriptionInput,
   UpdateWarrantyInput,
@@ -32,6 +33,12 @@ import {
 import { migrateGuestToCloud } from "@/lib/storage/migrateGuestToCloud";
 import { DEFAULT_USER_PREFERENCES, type VaultRepository } from "@/lib/storage/repository";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  clearPendingLocaleSync,
+  hasPendingLocaleSync,
+  normalizeLocale,
+  useI18n,
+} from "./I18nContext";
 
 export type VaultMode = "guest" | "cloud";
 export type SyncState = "idle" | "migrating" | "error";
@@ -89,6 +96,15 @@ interface AppDataContextValue {
 const AppDataContext = createContext<AppDataContextValue | null>(null);
 
 export function AppDataProvider({ children }: { children: React.ReactNode }) {
+  const { locale, applyCloudLocale, t } = useI18n();
+  const localeRef = useRef<LocaleCode>(locale);
+  const tRef = useRef(t);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    tRef.current = t;
+  }, [locale, t]);
+
   const guestRepo = useMemo<VaultRepository>(() => createGuestVaultRepository(), []);
   const supabase = useMemo<SupabaseClient | null>(() => getSupabaseBrowserClient(), []);
   const isSupabaseEnabled = useMemo(() => isSupabaseConfigured(), []);
@@ -107,6 +123,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const migrationInFlightRef = useRef<string | null>(null);
   const syncVersionRef = useRef(0);
+  const syncedUserIdRef = useRef<string | null>(null);
+  const lastSyncedCloudLocaleRef = useRef<LocaleCode | null>(null);
 
   const loadFromRepository = useCallback(async (repo: VaultRepository) => {
     const [subs, wars, prefs] = await Promise.all([
@@ -125,6 +143,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       const version = ++syncVersionRef.current;
 
       if (!client || !session?.user) {
+        syncedUserIdRef.current = null;
+        lastSyncedCloudLocaleRef.current = null;
         setUser(null);
         setRepository(guestRepo);
         setSyncState("idle");
@@ -144,6 +164,28 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         email: session.user.email ?? null,
       };
       setUser(sessionUser);
+
+      // Reconcile language between localStorage and Supabase Auth user_metadata.language
+      const metadataLocale = normalizeLocale(session.user.user_metadata?.language);
+      const currentLocale = localeRef.current;
+      const pendingLocalSync = hasPendingLocaleSync();
+
+      if (!metadataLocale || (pendingLocalSync && metadataLocale !== currentLocale)) {
+        lastSyncedCloudLocaleRef.current = currentLocale;
+        clearPendingLocaleSync();
+        if (typeof client.auth?.updateUser === "function") {
+          void client.auth.updateUser({ data: { language: currentLocale } }).catch(() => {
+            // Preserve local choice gracefully if network update fails
+          });
+        }
+      } else {
+        lastSyncedCloudLocaleRef.current = metadataLocale;
+        clearPendingLocaleSync();
+        if (metadataLocale !== currentLocale) {
+          applyCloudLocale(metadataLocale);
+        }
+      }
+      syncedUserIdRef.current = sessionUser.id;
 
       const hasGuestData =
         listGuestSubscriptions().length > 0 || listGuestWarranties().length > 0;
@@ -166,7 +208,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           if (syncVersionRef.current !== version) return;
           // Preserve local guest items intact so zero data is ever lost on partial failure
           setSyncState("error");
-          setSyncError(err instanceof Error ? err.message : "Cloud migration failed.");
+          setSyncError(
+            err instanceof Error ? err.message : tRef.current.guestBanner.migrationFailedFallback,
+          );
           setRepository(guestRepo);
           await loadFromRepository(guestRepo);
           setIsLoading(false);
@@ -194,7 +238,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [guestRepo, loadFromRepository],
+    [guestRepo, loadFromRepository, applyCloudLocale],
   );
 
   useEffect(() => {
@@ -242,6 +286,18 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       if (event === "INITIAL_SESSION") {
         return;
       }
+      if (event === "USER_UPDATED" && session?.user) {
+        setUser({
+          id: session.user.id,
+          email: session.user.email ?? null,
+        });
+        const updatedLocale = normalizeLocale(session.user.user_metadata?.language);
+        if (updatedLocale && updatedLocale !== lastSyncedCloudLocaleRef.current) {
+          lastSyncedCloudLocaleRef.current = updatedLocale;
+          applyCloudLocale(updatedLocale);
+        }
+        return;
+      }
       void syncSessionState(session, supabase);
     });
 
@@ -249,7 +305,21 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [supabase, guestRepo, loadFromRepository, syncSessionState]);
+  }, [supabase, guestRepo, loadFromRepository, syncSessionState, applyCloudLocale]);
+
+  useEffect(() => {
+    if (!user || !supabase) return;
+    if (syncedUserIdRef.current !== user.id) return;
+    if (lastSyncedCloudLocaleRef.current === locale) return;
+
+    lastSyncedCloudLocaleRef.current = locale;
+    clearPendingLocaleSync();
+    if (typeof supabase.auth?.updateUser === "function") {
+      void supabase.auth.updateUser({ data: { language: locale } }).catch(() => {
+        // Keep localStorage preference intact even on transient network errors
+      });
+    }
+  }, [locale, user, supabase]);
 
   const refreshVault = useCallback(async () => {
     await loadFromRepository(repository);
@@ -264,7 +334,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithGoogle = useCallback(async () => {
     if (!supabase || typeof window === "undefined") {
-      throw new Error("Supabase is not configured.");
+      throw new Error(tRef.current.auth.supabaseUnavailable);
     }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -280,12 +350,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const signInWithMagicLink = useCallback(
     async (email: string) => {
       if (!supabase || typeof window === "undefined") {
-        throw new Error("Supabase is not configured.");
+        throw new Error(tRef.current.auth.supabaseUnavailable);
       }
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: {
+            language: localeRef.current,
+          },
         },
       });
       if (error) {
@@ -411,6 +484,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
   const dismissMigrationBanner = useCallback(() => setMigrationSuccess(null), []);
 
+  const effectivePreferences = useMemo<UserPreferences>(
+    () => ({
+      ...preferences,
+      locale,
+    }),
+    [preferences, locale],
+  );
+
   const value = useMemo<AppDataContextValue>(
     () => ({
       mode: repository.mode,
@@ -423,7 +504,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       migrationSuccess,
       subscriptions,
       warranties,
-      preferences,
+      preferences: effectivePreferences,
       isAuthModalOpen,
       openAuthModal,
       closeAuthModal,
@@ -456,7 +537,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       migrationSuccess,
       subscriptions,
       warranties,
-      preferences,
+      effectivePreferences,
       isAuthModalOpen,
       openAuthModal,
       closeAuthModal,

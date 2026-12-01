@@ -7,10 +7,12 @@ import {
   executeReminderRun,
   findDueSubscriptions,
   findDueWarranties,
+  resolveLocaleFromUserMetadata,
   verifyCronAuthorization,
   type EmailSender,
 } from "@/lib/email/reminderEngine";
 import {
+  REMINDER_FOOTER_NOTE_AR,
   buildSubscriptionReminderEmail,
   buildWarrantyReminderEmail,
 } from "@/lib/email/templates";
@@ -299,5 +301,128 @@ describe("reminderEngine and Gmail SMTP sender", () => {
     expect(warEmail.text).toContain(
       "You received this reminder because email notifications are enabled in your SubGuard settings.",
     );
+  });
+
+  it("renders calm Arabic RTL emails and reads language preference from auth user_metadata", async () => {
+    expect(resolveLocaleFromUserMetadata({ language: "ar" })).toBe("ar");
+    expect(resolveLocaleFromUserMetadata({ language: "en" })).toBe("en");
+    expect(resolveLocaleFromUserMetadata(undefined)).toBe("en");
+
+    const arSubEmail = buildSubscriptionReminderEmail({
+      serviceName: "Netflix <HD>",
+      amount: 15.49,
+      currency: "USD",
+      billingCycle: "monthly",
+      targetDate: "2026-12-01",
+      daysRemaining: 2,
+      isFreeTrial: false,
+      cancelUrl: null,
+      appUrl: "https://subguard-eta.vercel.app",
+      language: "ar",
+    });
+
+    expect(arSubEmail.html).toContain('<html lang="ar" dir="rtl">');
+    expect(arSubEmail.html).toContain("direction:rtl");
+    expect(arSubEmail.html).toContain("تذكير من SubGuard");
+    expect(arSubEmail.html).toContain("عرض في SubGuard");
+    expect(arSubEmail.html).toContain("Netflix &lt;HD&gt;");
+    expect(arSubEmail.html).toContain(REMINDER_FOOTER_NOTE_AR);
+    expect(arSubEmail.text).toContain("تذكير من SubGuard");
+    expect(arSubEmail.text).toContain("عرض في SubGuard: https://subguard-eta.vercel.app");
+    expect(arSubEmail.text).toContain("شهري");
+    expect(arSubEmail.text).toContain(REMINDER_FOOTER_NOTE_AR);
+
+    const arWarEmail = buildWarrantyReminderEmail({
+      productName: "MacBook Pro",
+      retailer: "Apple Store",
+      purchaseDate: "2025-12-10",
+      expiryDate: "2026-12-10",
+      daysRemaining: 10,
+      price: 1999,
+      currency: "USD",
+      serialNumber: "SN-99",
+      appUrl: "https://subguard-eta.vercel.app",
+      language: "ar",
+    });
+
+    expect(arWarEmail.html).toContain('<html lang="ar" dir="rtl">');
+    expect(arWarEmail.html).toContain("تذكير من SubGuard");
+    expect(arWarEmail.html).toContain("عرض في SubGuard");
+    expect(arWarEmail.html).toContain(REMINDER_FOOTER_NOTE_AR);
+    expect(arWarEmail.text).toContain("عرض في SubGuard: https://subguard-eta.vercel.app");
+
+    const sentPayloads: Array<{ to: string; html: string; text: string }> = [];
+    const arProfile: ProfileRow = { ...baseProfile, id: "u-ar", email: "ar@example.com" };
+    const enProfile: ProfileRow = { ...baseProfile, id: "u-en", email: "en@example.com" };
+
+    const supabase = {
+      auth: {
+        admin: {
+          getUserById: vi.fn(async (uid: string) => ({
+            data: {
+              user: {
+                id: uid,
+                user_metadata: uid === "u-ar" ? { language: "ar" } : {},
+              },
+            },
+            error: null,
+          })),
+        },
+      },
+      from: vi.fn((table: string) => {
+        if (table === "profiles") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(async () => ({ data: [arProfile, enProfile], error: null })),
+            })),
+          };
+        }
+        if (table === "subscriptions") {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(async () => ({
+                data: [
+                  makeSubRow({ id: "sub-ar", user_id: "u-ar", name: "Shahid" }),
+                  makeSubRow({ id: "sub-en", user_id: "u-en", name: "Netflix" }),
+                ],
+                error: null,
+              })),
+            })),
+            update: vi.fn(() => ({
+              eq: vi.fn(async () => ({ error: null })),
+            })),
+          };
+        }
+        if (table === "warranties") {
+          return {
+            select: vi.fn(async () => ({ data: [], error: null })),
+          };
+        }
+        throw new Error(`Unexpected table ${table}`);
+      }),
+    } as unknown as SupabaseClient;
+
+    const emailSender: EmailSender = {
+      send: vi.fn(async (payload) => {
+        sentPayloads.push({ to: payload.to, html: payload.html, text: payload.text });
+        return { error: null };
+      }),
+    };
+
+    const summary = await executeReminderRun({
+      supabase,
+      emailSender,
+      fromEmail: "SubGuard <alerts@gmail.com>",
+      appUrl: "https://subguard-eta.vercel.app",
+      todayIso: "2026-11-29",
+    });
+
+    expect(summary.sentSubscriptions).toBe(2);
+    expect(sentPayloads[0].to).toBe("ar@example.com");
+    expect(sentPayloads[0].html).toContain('dir="rtl"');
+    expect(sentPayloads[0].text).toContain("عرض في SubGuard");
+    expect(sentPayloads[1].to).toBe("en@example.com");
+    expect(sentPayloads[1].html).toContain('dir="ltr"');
+    expect(sentPayloads[1].text).toContain("View in SubGuard");
   });
 });

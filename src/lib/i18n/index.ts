@@ -79,3 +79,36 @@ export function formatCountdownLabel(
   }
   return formatTemplate(dict.common.inDays, { days: daysRemaining });
 }
+
+export function formatShortDaysLabel(days: number, locale: LocaleCode = "en"): string {
+  if (locale === "ar") {
+    if (days === 2) return "يومان";
+    if (days >= 3 && days <= 10) return `${days} أيام`;
+    return `${days} يوماً`;
+  }
+  return `${days}d`;
+}
+
+export function formatDaysLeftLabel(daysRemaining: number, locale: LocaleCode = "en"): string {
+  const dict = getDictionary(locale);
+  if (daysRemaining < 0) {
+    const daysAgo = Math.abs(daysRemaining);
+    if (locale === "ar") {
+      if (daysAgo === 1) return "منتهي منذ يوم واحد";
+      if (daysAgo === 2) return "منتهي منذ يومين";
+      if (daysAgo >= 3 && daysAgo <= 10) return `منتهي منذ ${daysAgo} أيام`;
+      return `منتهي منذ ${daysAgo} يوماً`;
+    }
+    return formatTemplate(dict.common.expiredAgo, { days: daysAgo });
+  }
+  if (daysRemaining === 0) {
+    return dict.common.today;
+  }
+  if (locale === "ar") {
+    if (daysRemaining === 1) return "متبقي يوم واحد";
+    if (daysRemaining === 2) return "متبقي يومان";
+    if (daysRemaining >= 3 && daysRemaining <= 10) return `متبقي ${daysRemaining} أيام`;
+    return `متبقي ${daysRemaining} يوماً`;
+  }
+  return formatTemplate(dict.common.daysLeft, { days: daysRemaining });
+}

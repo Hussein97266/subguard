@@ -37,7 +37,7 @@ export function SubscriptionFormModal({
   defaultCurrency,
 }: SubscriptionFormModalProps) {
   const { referenceDate } = useAppData();
-  const { t } = useI18n();
+  const { t, formatShortDays } = useI18n();
   const isEditing = Boolean(initialSubscription);
 
   const [name, setName] = useState(
@@ -95,19 +95,19 @@ export function SubscriptionFormModal({
 
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError("Service name is required.");
+      setError(t.subscriptions.validation.nameRequired);
       return;
     }
 
     const parsedAmount = Number(amount);
     if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
-      setError("Please enter a valid non-negative amount.");
+      setError(t.subscriptions.validation.amountInvalid);
       return;
     }
 
     const trimmedUrl = cancelUrl.trim();
     if (trimmedUrl && !isValidHttpUrl(trimmedUrl)) {
-      setError("Cancel URL must start with http:// or https://");
+      setError(t.subscriptions.validation.cancelUrlInvalid);
       return;
     }
 
@@ -131,7 +131,7 @@ export function SubscriptionFormModal({
       );
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save subscription.");
+      setError(err instanceof Error ? err.message : t.subscriptions.validation.saveFailed);
     } finally {
       setIsSaving(false);
     }
@@ -183,7 +183,7 @@ export function SubscriptionFormModal({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Netflix, ChatGPT Plus…"
+                placeholder={t.subscriptions.fields.serviceNamePlaceholder}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
@@ -320,7 +320,7 @@ export function SubscriptionFormModal({
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                     }`}
                   >
-                    {days}d
+                    {formatShortDays(days)}
                   </button>
                 ))}
               </div>
@@ -338,10 +338,11 @@ export function SubscriptionFormModal({
               <input
                 id="sub-cancel-url"
                 type="url"
+                dir="ltr"
                 value={cancelUrl}
                 onChange={(e) => setCancelUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                placeholder={t.subscriptions.fields.cancelUrlPlaceholder}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-start text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 

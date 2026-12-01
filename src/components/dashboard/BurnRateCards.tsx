@@ -45,7 +45,7 @@ export function BurnRateCards({
 
   return (
     <section
-      aria-label="Burn rate summary"
+      aria-label={t.dashboard.summaryAriaLabel}
       className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
       {/* Monthly Spend */}

@@ -128,7 +128,7 @@ export function UrgentStrip({
                           className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700"
                         >
                           <span>{t.dashboard.cancelNow}</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" />
                         </a>
                         <button
                           type="button"
@@ -169,7 +169,7 @@ export function UrgentStrip({
               className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:underline dark:text-amber-300"
             >
               <span>{t.dashboard.viewAllWarranties}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
             </Link>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-2">

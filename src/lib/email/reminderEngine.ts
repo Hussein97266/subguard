@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 import { diffCalendarDays, getTodayUtcIsoDate, isValidIsoDate } from "../domain/dates";
+import type { LocaleCode } from "../domain/types";
 import { DEFAULT_WARRANTY_ALERT_DAYS } from "../domain/warrantyCountdown";
 import {
   mapSubscriptionRowToDomain,
@@ -157,6 +158,77 @@ export function findDueWarranties(
   return due;
 }
 
+export function resolveLocaleFromUserMetadata(
+  userMetadata: Record<string, unknown> | null | undefined,
+): LocaleCode {
+  return userMetadata?.language === "ar" ? "ar" : "en";
+}
+
+export async function fetchUserLanguageMap(
+  supabase: SupabaseClient,
+  userIds: string[],
+): Promise<Map<string, LocaleCode>> {
+  const languageMap = new Map<string, LocaleCode>();
+  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return languageMap;
+  }
+
+  const admin = supabase.auth?.admin;
+  if (!admin) {
+    return languageMap;
+  }
+
+  const canGetById = typeof admin.getUserById === "function";
+  const canListUsers = typeof admin.listUsers === "function";
+
+  if (canGetById && (uniqueIds.length <= 20 || !canListUsers)) {
+    await Promise.all(
+      uniqueIds.map(async (uid) => {
+        try {
+          const { data, error } = await admin.getUserById(uid);
+          if (!error && data?.user) {
+            languageMap.set(uid, resolveLocaleFromUserMetadata(data.user.user_metadata));
+          }
+        } catch {
+          // Gracefully default to "en" if auth metadata lookup fails for a user
+        }
+      }),
+    );
+    return languageMap;
+  }
+
+  if (canListUsers) {
+    try {
+      const targetIds = new Set(uniqueIds);
+      let page = 1;
+      const perPage = 1000;
+      while (languageMap.size < targetIds.size) {
+        const { data, error } = await admin.listUsers({ page, perPage });
+        if (error || !data?.users?.length) {
+          break;
+        }
+        for (const authUser of data.users) {
+          if (targetIds.has(authUser.id)) {
+            languageMap.set(
+              authUser.id,
+              resolveLocaleFromUserMetadata(authUser.user_metadata),
+            );
+          }
+        }
+        if (data.users.length < perPage) {
+          break;
+        }
+        page += 1;
+      }
+    } catch {
+      // Gracefully default to "en" if listUsers fails
+    }
+  }
+
+  return languageMap;
+}
+
 export function createGmailSmtpSender(config: {
   user: string;
   appPassword: string;
@@ -293,6 +365,12 @@ export async function executeReminderRun(
     };
   }
 
+  const dueUserIds = [
+    ...dueSubs.map((item) => item.userId),
+    ...dueWarranties.map((item) => item.userId),
+  ];
+  const userLanguages = await fetchUserLanguageMap(options.supabase, dueUserIds);
+
   const sentSubscriptions = await dispatchAndMark(
     dueSubs,
     options.emailSender,
@@ -309,6 +387,7 @@ export async function executeReminderRun(
         isFreeTrial: item.subscription.isFreeTrial,
         cancelUrl: item.subscription.cancelUrl,
         appUrl: options.appUrl,
+        language: userLanguages.get(item.userId) ?? "en",
       }),
     async (item) =>
       await options.supabase
@@ -335,6 +414,7 @@ export async function executeReminderRun(
         currency: item.warranty.currency,
         serialNumber: item.warranty.serialNumber,
         appUrl: options.appUrl,
+        language: userLanguages.get(item.userId) ?? "en",
       }),
     async (item) =>
       await options.supabase

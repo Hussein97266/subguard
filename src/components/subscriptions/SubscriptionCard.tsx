@@ -150,7 +150,7 @@ export function SubscriptionCard({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
               >
                 <span>{t.subscriptions.cancelNow}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" />
               </a>
               <button
                 type="button"

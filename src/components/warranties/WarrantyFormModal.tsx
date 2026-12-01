@@ -13,6 +13,7 @@ import {
   type Warranty,
 } from "@/lib/domain/types";
 import { computeWarrantyExpiryDate } from "@/lib/domain/warrantyCountdown";
+import { formatTemplate } from "@/lib/i18n";
 
 interface WarrantyFormModalProps {
   onClose: () => void;
@@ -161,13 +162,13 @@ export function WarrantyFormModal({
 
     const trimmedName = productName.trim();
     if (!trimmedName) {
-      setError("Product name is required.");
+      setError(t.warranties.validation.productNameRequired);
       return;
     }
 
     const months = Math.floor(Number(warrantyMonths));
     if (!Number.isFinite(months) || months < 1) {
-      setError("Warranty duration must be at least 1 month.");
+      setError(t.warranties.validation.monthsInvalid);
       return;
     }
 
@@ -175,7 +176,7 @@ export function WarrantyFormModal({
     if (price.trim() !== "") {
       const num = Number(price);
       if (!Number.isFinite(num) || num < 0) {
-        setError("Purchase price must be a non-negative number.");
+        setError(t.warranties.validation.priceInvalid);
         return;
       }
       parsedPrice = num;
@@ -200,7 +201,7 @@ export function WarrantyFormModal({
       );
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save warranty.");
+      setError(err instanceof Error ? err.message : t.warranties.validation.saveFailed);
     } finally {
       setIsSaving(false);
     }
@@ -255,7 +256,7 @@ export function WarrantyFormModal({
                 required
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                placeholder='MacBook Pro 14", LG OLED TV…'
+                placeholder={t.warranties.fields.productNamePlaceholder}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
@@ -272,7 +273,7 @@ export function WarrantyFormModal({
                 type="text"
                 value={retailer}
                 onChange={(e) => setRetailer(e.target.value)}
-                placeholder="Apple Store, Amazon, Best Buy…"
+                placeholder={t.warranties.fields.retailerPlaceholder}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
@@ -326,7 +327,7 @@ export function WarrantyFormModal({
                       : "bg-white text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200"
                   }`}
                 >
-                  {m}m
+                  {formatTemplate(t.warranties.monthsShort, { months: m })}
                 </button>
               ))}
             </div>
@@ -391,9 +392,10 @@ export function WarrantyFormModal({
               <input
                 id="war-serial"
                 type="text"
+                dir="ltr"
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 font-mono text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-start font-mono text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
           </div>
@@ -454,7 +456,7 @@ export function WarrantyFormModal({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={receiptPreviewUrl}
-                  alt={productName || "Receipt preview"}
+                  alt={productName || t.warranties.receiptPreviewAlt}
                   className="max-h-36 w-full object-contain"
                 />
               </div>

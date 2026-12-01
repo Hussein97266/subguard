@@ -18,6 +18,8 @@ export interface TranslationDictionary {
     subscriptions: string;
     warranties: string;
     settings: string;
+    primaryNav: string;
+    mobileNav: string;
   };
   guestBanner: {
     title: string;
@@ -28,6 +30,8 @@ export interface TranslationDictionary {
     migratedSuccess: string;
     syncFailed: string;
     retrySync: string;
+    ariaLabel: string;
+    migrationFailedFallback: string;
   };
   common: {
     save: string;
@@ -59,10 +63,12 @@ export interface TranslationDictionary {
     resetZoom: string;
     download: string;
     perMonthShort: string;
+    daysShort: string;
   };
   dashboard: {
     title: string;
     subtitle: string;
+    summaryAriaLabel: string;
     monthlySpend: string;
     annualizedSpend: string;
     activeSubscriptions: string;
@@ -111,6 +117,7 @@ export interface TranslationDictionary {
     normalizedMonthly: string;
     fields: {
       serviceName: string;
+      serviceNamePlaceholder: string;
       category: string;
       amount: string;
       currency: string;
@@ -120,8 +127,15 @@ export interface TranslationDictionary {
       trialEndDate: string;
       reminderLeadDays: string;
       cancelUrl: string;
+      cancelUrlPlaceholder: string;
       status: string;
       notes: string;
+    };
+    validation: {
+      nameRequired: string;
+      amountInvalid: string;
+      cancelUrlInvalid: string;
+      saveFailed: string;
     };
     cycles: Record<BillingCycle, string>;
     statuses: Record<SubscriptionStatus, string>;
@@ -154,17 +168,27 @@ export interface TranslationDictionary {
     expiresOn: string;
     purchasedOn: string;
     monthsSuffix: string;
+    monthsShort: string;
     claimWindowBadge: string;
     serialLabel: string;
+    receiptPreviewAlt: string;
     fields: {
       productName: string;
+      productNamePlaceholder: string;
       retailer: string;
+      retailerPlaceholder: string;
       purchaseDate: string;
       warrantyMonths: string;
       price: string;
       currency: string;
       serialNumber: string;
       notes: string;
+    };
+    validation: {
+      productNameRequired: string;
+      monthsInvalid: string;
+      priceInvalid: string;
+      saveFailed: string;
     };
     statuses: Record<WarrantyStatus, string>;
   };
@@ -184,6 +208,8 @@ export interface TranslationDictionary {
     preferencesSection: string;
     themeLabel: string;
     languageLabel: string;
+    languageEnglishBtn: string;
+    languageArabicBtn: string;
     defaultCurrencyLabel: string;
     emailAlertsLabel: string;
     emailAlertsDesc: string;
@@ -192,6 +218,8 @@ export interface TranslationDictionary {
     exportJsonBtn: string;
     exportCsvBtn: string;
     emailAlertsSignInHint: string;
+    dataUtilitiesSection: string;
+    dataUtilitiesDesc: string;
   };
   auth: {
     title: string;
@@ -204,5 +232,8 @@ export interface TranslationDictionary {
     magicLinkSent: string;
     unavailableTitle: string;
     unavailableDesc: string;
+    googleFailed: string;
+    magicLinkFailed: string;
+    supabaseUnavailable: string;
   };
 }

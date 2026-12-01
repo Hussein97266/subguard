@@ -40,8 +40,12 @@ describe("AppShell UI", () => {
     });
 
     const langButtons = screen.getAllByRole("button", { name: /Language/i });
+    expect(langButtons[0]).toHaveTextContent(/عربي/);
+    expect(langButtons[0]).toHaveTextContent(/EN/);
     await user.click(langButtons[0]);
     expect(document.documentElement.dir).toBe("rtl");
     expect(document.documentElement.lang).toBe("ar");
+    expect(screen.getAllByRole("link", { name: /الاشتراكات/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole("link", { name: /الضمانات/i }).length).toBeGreaterThanOrEqual(1);
   });
 });

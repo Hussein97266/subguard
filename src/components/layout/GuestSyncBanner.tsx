@@ -98,7 +98,7 @@ export function GuestSyncBanner() {
   return (
     <div
       role="region"
-      aria-label="Guest mode notice"
+      aria-label={t.guestBanner.ariaLabel}
       className="border-b border-emerald-500/20 bg-emerald-50/80 px-4 py-2.5 text-xs text-slate-800 backdrop-blur dark:border-emerald-500/15 dark:bg-emerald-950/30 dark:text-slate-200"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">

@@ -6,7 +6,6 @@ import { useAppData } from "@/context/AppDataContext";
 import { useI18n } from "@/context/I18nContext";
 import type { Warranty } from "@/lib/domain/types";
 import { evaluateWarrantyCountdown } from "@/lib/domain/warrantyCountdown";
-import { formatTemplate } from "@/lib/i18n";
 
 interface WarrantyCardProps {
   warranty: Warranty;
@@ -22,7 +21,7 @@ export function WarrantyCard({
   onPreviewReceipt,
 }: WarrantyCardProps) {
   const { referenceDate } = useAppData();
-  const { t, formatMoney, formatDate } = useI18n();
+  const { t, formatMoney, formatDate, formatDaysLeft } = useI18n();
   const countdown = evaluateWarrantyCountdown(
     warranty,
     referenceDate ?? warranty.purchaseDate,
@@ -43,12 +42,7 @@ export function WarrantyCard({
         ? "bg-amber-500"
         : "bg-rose-500";
 
-  const daysText =
-    countdown.daysRemaining < 0
-      ? formatTemplate(t.common.expiredAgo, { days: Math.abs(countdown.daysRemaining) })
-      : countdown.daysRemaining === 0
-        ? t.common.today
-        : formatTemplate(t.common.daysLeft, { days: countdown.daysRemaining });
+  const daysText = formatDaysLeft(countdown.daysRemaining);
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">

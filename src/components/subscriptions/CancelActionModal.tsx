@@ -74,7 +74,7 @@ export function CancelActionModal({
               className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700"
             >
               <span>{t.subscriptions.openCancelPage}</span>
-              <ExternalLink className="h-4 w-4" />
+              <ExternalLink className="h-4 w-4 rtl:-scale-x-100" />
             </a>
           )}
 

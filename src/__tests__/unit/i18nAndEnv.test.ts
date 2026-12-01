@@ -11,7 +11,9 @@ import {
 import {
   formatCountdownLabel,
   formatCurrencyAmount,
+  formatDaysLeftLabel,
   formatIsoDateDisplay,
+  formatShortDaysLabel,
   getDictionary,
 } from "@/lib/i18n";
 
@@ -42,6 +44,21 @@ describe("i18n and env helpers", () => {
     expect(formatCountdownLabel(1, "ar")).toBe("غداً");
     expect(formatCountdownLabel(2, "ar")).toBe("خلال يومين");
     expect(formatCountdownLabel(5, "ar")).toBe("خلال 5 أيام");
+
+    expect(formatShortDaysLabel(2, "en")).toBe("2d");
+    expect(formatShortDaysLabel(2, "ar")).toBe("يومان");
+    expect(formatShortDaysLabel(7, "ar")).toBe("7 أيام");
+
+    expect(formatDaysLeftLabel(5, "en")).toBe("5d left");
+    expect(formatDaysLeftLabel(-2, "en")).toBe("Expired 2d ago");
+    expect(formatDaysLeftLabel(2, "ar")).toBe("متبقي يومان");
+    expect(formatDaysLeftLabel(5, "ar")).toBe("متبقي 5 أيام");
+    expect(formatDaysLeftLabel(-3, "ar")).toBe("منتهي منذ 3 أيام");
+
+    expect(arDict.subscriptions.validation.nameRequired).toBeTruthy();
+    expect(arDict.warranties.validation.productNameRequired).toBeTruthy();
+    expect(arDict.settings.dataUtilitiesSection).toBeTruthy();
+    expect(arDict.auth.googleFailed).toBeTruthy();
   });
 
   it("falls back gracefully when Supabase/Gmail SMTP env vars are missing or invalid", () => {

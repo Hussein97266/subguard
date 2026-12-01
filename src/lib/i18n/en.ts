@@ -12,6 +12,8 @@ export const en: TranslationDictionary = {
     subscriptions: "Subscriptions",
     warranties: "Warranties",
     settings: "Settings",
+    primaryNav: "Primary navigation",
+    mobileNav: "Mobile navigation",
   },
   guestBanner: {
     title: "Guest Mode — data is saved locally on this device.",
@@ -23,6 +25,8 @@ export const en: TranslationDictionary = {
       "Migrated {subs} subscription(s) and {warranties} warranty(ies) to your cloud account.",
     syncFailed: "Cloud sync ran into an issue. Your local items are safe.",
     retrySync: "Retry Sync",
+    ariaLabel: "Guest mode notice",
+    migrationFailedFallback: "Cloud migration failed.",
   },
   common: {
     save: "Save",
@@ -54,10 +58,12 @@ export const en: TranslationDictionary = {
     resetZoom: "Reset",
     download: "Download",
     perMonthShort: "/mo",
+    daysShort: "{days}d",
   },
   dashboard: {
     title: "Burn Rate & Alerts",
     subtitle: "Live snapshot of recurring spend, trial risks, and warranty protection.",
+    summaryAriaLabel: "Burn rate summary",
     monthlySpend: "Monthly Spend",
     annualizedSpend: "Annualized Spend",
     activeSubscriptions: "Active Subscriptions",
@@ -108,6 +114,7 @@ export const en: TranslationDictionary = {
     normalizedMonthly: "{amount}/mo equiv.",
     fields: {
       serviceName: "Service Name",
+      serviceNamePlaceholder: "Netflix, ChatGPT Plus…",
       category: "Category",
       amount: "Amount",
       currency: "Currency",
@@ -117,8 +124,15 @@ export const en: TranslationDictionary = {
       trialEndDate: "Trial End Date",
       reminderLeadDays: "Reminder Lead Time",
       cancelUrl: "Official Cancel URL",
+      cancelUrlPlaceholder: "https://...",
       status: "Status",
       notes: "Notes",
+    },
+    validation: {
+      nameRequired: "Service name is required.",
+      amountInvalid: "Please enter a valid non-negative amount.",
+      cancelUrlInvalid: "Cancel URL must start with http:// or https://",
+      saveFailed: "Failed to save subscription.",
     },
     cycles: {
       weekly: "Weekly",
@@ -170,17 +184,27 @@ export const en: TranslationDictionary = {
     expiresOn: "Expires",
     purchasedOn: "Purchased",
     monthsSuffix: "months",
+    monthsShort: "{months}m",
     claimWindowBadge: "Claim Window (<=14d)",
     serialLabel: "S/N",
+    receiptPreviewAlt: "Receipt preview",
     fields: {
       productName: "Product Name",
+      productNamePlaceholder: 'MacBook Pro 14", LG OLED TV…',
       retailer: "Brand / Retailer",
+      retailerPlaceholder: "Apple Store, Amazon, Best Buy…",
       purchaseDate: "Purchase Date",
       warrantyMonths: "Warranty Duration (Months)",
       price: "Purchase Price",
       currency: "Currency",
       serialNumber: "Serial Number",
       notes: "Notes",
+    },
+    validation: {
+      productNameRequired: "Product name is required.",
+      monthsInvalid: "Warranty duration must be at least 1 month.",
+      priceInvalid: "Purchase price must be a non-negative number.",
+      saveFailed: "Failed to save warranty.",
     },
     statuses: {
       active: "Active",
@@ -206,6 +230,8 @@ export const en: TranslationDictionary = {
     preferencesSection: "Preferences",
     themeLabel: "Appearance",
     languageLabel: "Language",
+    languageEnglishBtn: "English (EN)",
+    languageArabicBtn: "العربية (عربي)",
     defaultCurrencyLabel: "Preferred Display Currency",
     emailAlertsLabel: "Automated Email Alerts",
     emailAlertsDesc:
@@ -215,6 +241,8 @@ export const en: TranslationDictionary = {
     exportJsonBtn: "Export JSON",
     exportCsvBtn: "Export CSV",
     emailAlertsSignInHint: "Sign in to receive automated email alerts.",
+    dataUtilitiesSection: "Sample & Local Data",
+    dataUtilitiesDesc: "Explore SubGuard with sample items or clear locally stored guest data.",
   },
   auth: {
     title: "Back Up & Enable Alerts",
@@ -229,5 +257,8 @@ export const en: TranslationDictionary = {
     unavailableTitle: "Local Guest Mode (Cloud not configured)",
     unavailableDesc:
       "Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local to enable Google and Email login.",
+    googleFailed: "Google sign-in failed.",
+    magicLinkFailed: "Failed to send magic link.",
+    supabaseUnavailable: "Supabase is not configured.",
   },
 };
