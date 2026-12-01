@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import nodemailer from "nodemailer";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildEnabledProfileMap,
+  createGmailSmtpSender,
   executeReminderRun,
   findDueSubscriptions,
   findDueWarranties,
@@ -66,13 +68,59 @@ const makeWarrantyRow = (overrides: Partial<WarrantyRow> = {}): WarrantyRow => (
   ...overrides,
 });
 
-describe("reminderEngine and email templates", () => {
+describe("reminderEngine and Gmail SMTP sender", () => {
   it("verifies bearer cron secret with constant-time check", () => {
     expect(verifyCronAuthorization("Bearer super-secret", "super-secret")).toBe(true);
     expect(verifyCronAuthorization("Bearer wrong-secret", "super-secret")).toBe(false);
     expect(verifyCronAuthorization("Basic super-secret", "super-secret")).toBe(false);
     expect(verifyCronAuthorization(null, "super-secret")).toBe(false);
     expect(verifyCronAuthorization("Bearer super-secret", null)).toBe(false);
+  });
+
+  it("configures nodemailer for Gmail SMTP port 465 with secure: true and handles send errors", async () => {
+    const sendMail = vi
+      .fn()
+      .mockResolvedValueOnce({ messageId: "msg-1" })
+      .mockRejectedValueOnce(new Error("SMTP auth error"));
+
+    const createTransportSpy = vi
+      .spyOn(nodemailer, "createTransport")
+      .mockReturnValue({ sendMail } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+    const sender = createGmailSmtpSender({
+      user: "alerts@gmail.com",
+      appPassword: "app-password-16",
+    });
+
+    expect(createTransportSpy).toHaveBeenCalledWith({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: {
+        user: "alerts@gmail.com",
+        pass: "app-password-16",
+      },
+    });
+
+    const okResult = await sender.send({
+      from: "SubGuard <alerts@gmail.com>",
+      to: "user@example.com",
+      subject: "Test",
+      html: "<p>Hi</p>",
+      text: "Hi",
+    });
+    expect(okResult).toEqual({ error: null });
+
+    const errResult = await sender.send({
+      from: "SubGuard <alerts@gmail.com>",
+      to: "user@example.com",
+      subject: "Test",
+      html: "<p>Hi</p>",
+      text: "Hi",
+    });
+    expect(errResult).toEqual({ error: { message: "SMTP auth error" } });
+
+    createTransportSpy.mockRestore();
   });
 
   it("matches due subscriptions within reminder_days_before and enforces idempotency", () => {
@@ -167,7 +215,7 @@ describe("reminderEngine and email templates", () => {
       send: vi.fn(async () => {
         callIdx += 1;
         if (callIdx === 2) {
-          return { error: { message: "Resend temporary failure" } };
+          return { error: { message: "SMTP temporary failure" } };
         }
         return { error: null };
       }),
@@ -176,7 +224,7 @@ describe("reminderEngine and email templates", () => {
     const summary = await executeReminderRun({
       supabase,
       emailSender,
-      fromEmail: "SubGuard <alerts@subguard.app>",
+      fromEmail: "SubGuard <alerts@gmail.com>",
       appUrl: "https://subguard.app",
       todayIso: "2026-11-29",
     });

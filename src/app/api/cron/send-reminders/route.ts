@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { getTodayUtcIsoDate } from "@/lib/domain/dates";
-import { getAppUrl, getCronSecret, getResendConfig } from "@/lib/env";
+import { getAppUrl, getCronSecret, getGmailSmtpConfig } from "@/lib/env";
 import {
-  createResendSender,
+  createGmailSmtpSender,
   executeReminderRun,
   verifyCronAuthorization,
 } from "@/lib/email/reminderEngine";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
 
 async function handleCronRequest(request: Request) {
   const cronSecret = getCronSecret();
@@ -17,7 +19,7 @@ async function handleCronRequest(request: Request) {
   }
 
   const supabaseAdmin = createSupabaseAdminClient();
-  const resendConfig = getResendConfig();
+  const gmailConfig = getGmailSmtpConfig();
 
   if (!supabaseAdmin) {
     return NextResponse.json({
@@ -26,7 +28,7 @@ async function handleCronRequest(request: Request) {
       referenceDate: getTodayUtcIsoDate(),
       configured: {
         supabaseAdmin: false,
-        resend: Boolean(resendConfig),
+        gmailSmtp: Boolean(gmailConfig),
       },
       matchedSubscriptions: 0,
       matchedWarranties: 0,
@@ -37,11 +39,11 @@ async function handleCronRequest(request: Request) {
   }
 
   try {
-    const emailSender = resendConfig ? createResendSender(resendConfig.apiKey) : null;
+    const emailSender = gmailConfig ? createGmailSmtpSender(gmailConfig) : null;
     const summary = await executeReminderRun({
       supabase: supabaseAdmin,
       emailSender,
-      fromEmail: resendConfig?.fromEmail ?? "SubGuard Alerts <alerts@subguard.app>",
+      fromEmail: gmailConfig ? gmailConfig.fromEmail : "SubGuard <noreply@subguard.app>",
       appUrl: getAppUrl(),
     });
 
@@ -49,7 +51,7 @@ async function handleCronRequest(request: Request) {
       ...summary,
       configured: {
         supabaseAdmin: true,
-        resend: Boolean(resendConfig),
+        gmailSmtp: Boolean(gmailConfig),
       },
     });
   } catch (error) {

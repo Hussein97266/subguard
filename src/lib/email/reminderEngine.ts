@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { diffCalendarDays, getTodayUtcIsoDate, isValidIsoDate } from "../domain/dates";
 import { DEFAULT_WARRANTY_ALERT_DAYS } from "../domain/warrantyCountdown";
 import {
@@ -156,18 +156,38 @@ export function findDueWarranties(
   return due;
 }
 
-export function createResendSender(apiKey: string): EmailSender {
-  const resend = new Resend(apiKey);
+export function createGmailSmtpSender(config: {
+  user: string;
+  appPassword: string;
+}): EmailSender {
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    auth: {
+      user: config.user,
+      pass: config.appPassword,
+    },
+  });
+
   return {
     async send(payload) {
-      const { error } = await resend.emails.send({
-        from: payload.from,
-        to: payload.to,
-        subject: payload.subject,
-        html: payload.html,
-        text: payload.text,
-      });
-      return { error: error ? { message: error.message } : null };
+      try {
+        await transporter.sendMail({
+          from: payload.from,
+          to: payload.to,
+          subject: payload.subject,
+          html: payload.html,
+          text: payload.text,
+        });
+        return { error: null };
+      } catch (err) {
+        return {
+          error: {
+            message: err instanceof Error ? err.message : "Gmail SMTP send failed",
+          },
+        };
+      }
     },
   };
 }

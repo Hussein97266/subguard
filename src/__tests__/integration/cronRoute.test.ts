@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET, POST } from "@/app/api/cron/send-reminders/route";
+import { GET, POST, runtime } from "@/app/api/cron/send-reminders/route";
 
 describe("/api/cron/send-reminders route handler", () => {
   const originalEnv = { ...process.env };
@@ -8,12 +8,17 @@ describe("/api/cron/send-reminders route handler", () => {
     delete process.env.CRON_SECRET;
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    delete process.env.RESEND_API_KEY;
+    delete process.env.GMAIL_USER;
+    delete process.env.GMAIL_APP_PASSWORD;
   });
 
   afterEach(() => {
     process.env = { ...originalEnv };
     vi.restoreAllMocks();
+  });
+
+  it("exports nodejs runtime for nodemailer compatibility", () => {
+    expect(runtime).toBe("nodejs");
   });
 
   it("returns 401 Unauthorized when Authorization header is missing or mismatched", async () => {
@@ -31,7 +36,7 @@ describe("/api/cron/send-reminders route handler", () => {
     expect(badAuth.status).toBe(401);
   });
 
-  it("returns graceful dry-run JSON when authorized but Supabase/Resend are unconfigured", async () => {
+  it("returns graceful dry-run JSON when authorized but Supabase/Gmail SMTP are unconfigured", async () => {
     process.env.CRON_SECRET = "my-secret-token";
 
     const res = await GET(
@@ -44,6 +49,6 @@ describe("/api/cron/send-reminders route handler", () => {
     const json = (await res.json()) as Record<string, unknown>;
     expect(json.ok).toBe(true);
     expect(json.mode).toBe("dry-run");
-    expect(json.configured).toEqual({ supabaseAdmin: false, resend: false });
+    expect(json.configured).toEqual({ supabaseAdmin: false, gmailSmtp: false });
   });
 });

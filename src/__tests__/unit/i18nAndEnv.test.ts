@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   getAppUrl,
   getCronSecret,
-  getResendConfig,
+  getGmailSmtpConfig,
   getSupabasePublicConfig,
   getSupabaseServiceRoleConfig,
-  isResendConfigured,
+  isGmailSmtpConfigured,
   isSupabaseConfigured,
 } from "@/lib/env";
 import {
@@ -44,20 +44,32 @@ describe("i18n and env helpers", () => {
     expect(formatCountdownLabel(5, "ar")).toBe("خلال 5 أيام");
   });
 
-  it("falls back gracefully when Supabase/Resend env vars are missing or invalid", () => {
+  it("falls back gracefully when Supabase/Gmail SMTP env vars are missing or invalid", () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    delete process.env.RESEND_API_KEY;
+    delete process.env.GMAIL_USER;
+    delete process.env.GMAIL_APP_PASSWORD;
     delete process.env.CRON_SECRET;
 
     expect(isSupabaseConfigured()).toBe(false);
     expect(getSupabasePublicConfig()).toBeNull();
     expect(getSupabaseServiceRoleConfig()).toBeNull();
-    expect(isResendConfigured()).toBe(false);
-    expect(getResendConfig()).toBeNull();
+    expect(isGmailSmtpConfigured()).toBe(false);
+    expect(getGmailSmtpConfig()).toBeNull();
     expect(getCronSecret()).toBeNull();
     expect(getAppUrl()).toBe("http://localhost:3000");
+
+    process.env.GMAIL_USER = "alerts@gmail.com";
+    expect(getGmailSmtpConfig()).toBeNull();
+
+    process.env.GMAIL_APP_PASSWORD = "abcd efgh ijkl mnop";
+    expect(isGmailSmtpConfigured()).toBe(true);
+    expect(getGmailSmtpConfig()).toEqual({
+      user: "alerts@gmail.com",
+      appPassword: "abcd efgh ijkl mnop",
+      fromEmail: "SubGuard <alerts@gmail.com>",
+    });
 
     process.env.NEXT_PUBLIC_SUPABASE_URL = "not-a-valid-url";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";

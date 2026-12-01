@@ -8,8 +8,9 @@ export interface SupabaseServiceRoleConfig {
   serviceRoleKey: string;
 }
 
-export interface ResendConfig {
-  apiKey: string;
+export interface GmailSmtpConfig {
+  user: string;
+  appPassword: string;
   fromEmail: string;
 }
 
@@ -66,18 +67,21 @@ export function getSupabaseServiceRoleConfig(): SupabaseServiceRoleConfig | null
   return { url: url.trim(), serviceRoleKey };
 }
 
-export function getResendConfig(): ResendConfig | null {
-  const apiKey = getNonEmptyEnv(process.env.RESEND_API_KEY);
-  if (!apiKey) {
+export function getGmailSmtpConfig(): GmailSmtpConfig | null {
+  const user = getNonEmptyEnv(process.env.GMAIL_USER);
+  const appPassword = getNonEmptyEnv(process.env.GMAIL_APP_PASSWORD);
+  if (!user || !appPassword) {
     return null;
   }
-  const fromEmail =
-    getNonEmptyEnv(process.env.RESEND_FROM_EMAIL) ?? "SubGuard Alerts <alerts@subguard.app>";
-  return { apiKey, fromEmail };
+  return {
+    user,
+    appPassword,
+    fromEmail: `SubGuard <${user}>`,
+  };
 }
 
-export function isResendConfigured(): boolean {
-  return getResendConfig() !== null;
+export function isGmailSmtpConfigured(): boolean {
+  return getGmailSmtpConfig() !== null;
 }
 
 export function getCronSecret(): string | null {
