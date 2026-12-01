@@ -110,6 +110,14 @@ describe("reminderEngine and Gmail SMTP sender", () => {
       text: "Hi",
     });
     expect(okResult).toEqual({ error: null });
+    expect(sendMail).toHaveBeenCalledWith({
+      from: "SubGuard <alerts@gmail.com>",
+      to: "user@example.com",
+      replyTo: "alerts@gmail.com",
+      subject: "Test",
+      html: "<p>Hi</p>",
+      text: "Hi",
+    });
 
     const errResult = await sender.send({
       from: "SubGuard <alerts@gmail.com>",
@@ -240,7 +248,7 @@ describe("reminderEngine and Gmail SMTP sender", () => {
     ]);
   });
 
-  it("HTML-escapes user data in rendered reminder emails", () => {
+  it("renders anti-spam reminder templates with View in SubGuard CTA, footer note, and HTML escaping", () => {
     const subEmail = buildSubscriptionReminderEmail({
       serviceName: "<script>alert(1)</script>",
       amount: 9.99,
@@ -250,12 +258,24 @@ describe("reminderEngine and Gmail SMTP sender", () => {
       daysRemaining: 1,
       isFreeTrial: true,
       cancelUrl: "https://example.com/cancel",
-      appUrl: "https://subguard.app",
+      appUrl: "https://subguard-eta.vercel.app",
     });
 
     expect(subEmail.html).not.toContain("<script>");
     expect(subEmail.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
-    expect(subEmail.html).toContain("Cancel Now");
+    expect(subEmail.html).toContain("SubGuard Reminder");
+    expect(subEmail.html).not.toContain("SubGuard Alert");
+    expect(subEmail.html).not.toContain("Cancel Now");
+    expect(subEmail.html).toContain("View in SubGuard");
+    expect(subEmail.html).toContain('href="https://subguard-eta.vercel.app"');
+    expect(subEmail.html).toContain(
+      "You received this reminder because email notifications are enabled in your SubGuard settings.",
+    );
+    expect(subEmail.text).toContain("SubGuard Reminder");
+    expect(subEmail.text).toContain("View in SubGuard: https://subguard-eta.vercel.app");
+    expect(subEmail.text).toContain(
+      "You received this reminder because email notifications are enabled in your SubGuard settings.",
+    );
 
     const warEmail = buildWarrantyReminderEmail({
       productName: 'TV "55" <OLED>',
@@ -266,10 +286,18 @@ describe("reminderEngine and Gmail SMTP sender", () => {
       price: 1200,
       currency: "USD",
       serialNumber: "SN-1",
-      appUrl: "https://subguard.app",
+      appUrl: "https://subguard-eta.vercel.app",
     });
 
     expect(warEmail.html).toContain("TV &quot;55&quot; &lt;OLED&gt;");
     expect(warEmail.html).toContain("Store &amp; Co");
+    expect(warEmail.html).toContain("SubGuard Reminder");
+    expect(warEmail.html).toContain("View in SubGuard");
+    expect(warEmail.html).toContain(
+      "You received this reminder because email notifications are enabled in your SubGuard settings.",
+    );
+    expect(warEmail.text).toContain(
+      "You received this reminder because email notifications are enabled in your SubGuard settings.",
+    );
   });
 });

@@ -6,6 +6,7 @@ import {
   executeReminderRun,
   verifyCronAuthorization,
 } from "@/lib/email/reminderEngine";
+import { SUBGUARD_PRODUCTION_URL } from "@/lib/email/templates";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -40,11 +41,18 @@ async function handleCronRequest(request: Request) {
 
   try {
     const emailSender = gmailConfig ? createGmailSmtpSender(gmailConfig) : null;
+    const configuredAppUrl = getAppUrl();
+    const emailAppUrl =
+      configuredAppUrl !== "http://localhost:3000"
+        ? configuredAppUrl
+        : SUBGUARD_PRODUCTION_URL;
+
     const summary = await executeReminderRun({
       supabase: supabaseAdmin,
       emailSender,
       fromEmail: gmailConfig ? gmailConfig.fromEmail : "SubGuard <noreply@subguard.app>",
-      appUrl: getAppUrl(),
+      replyTo: gmailConfig?.user,
+      appUrl: emailAppUrl,
     });
 
     return NextResponse.json({

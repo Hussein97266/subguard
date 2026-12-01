@@ -1,6 +1,10 @@
 import { isValidHttpUrl } from "../domain/dates";
 import { CURRENCY_META, type CurrencyCode } from "../domain/types";
 
+export const SUBGUARD_PRODUCTION_URL = "https://subguard-eta.vercel.app";
+export const REMINDER_FOOTER_NOTE =
+  "You received this reminder because email notifications are enabled in your SubGuard settings.";
+
 export interface RenderedReminderEmail {
   subject: string;
   html: string;
@@ -16,7 +20,7 @@ export interface SubscriptionEmailParams {
   daysRemaining: number;
   isFreeTrial: boolean;
   cancelUrl: string | null;
-  appUrl: string;
+  appUrl?: string;
 }
 
 export interface WarrantyEmailParams {
@@ -28,7 +32,7 @@ export interface WarrantyEmailParams {
   price: number | null;
   currency: CurrencyCode;
   serialNumber: string;
-  appUrl: string;
+  appUrl?: string;
 }
 
 export function escapeHtml(input: string): string {
@@ -51,29 +55,25 @@ function formatCountdownPhrase(daysRemaining: number): string {
   return `in ${daysRemaining} days`;
 }
 
+function resolveAppUrl(appUrl?: string): string {
+  return isValidHttpUrl(appUrl)
+    ? appUrl.replace(/\/+$/, "")
+    : SUBGUARD_PRODUCTION_URL;
+}
+
 export function buildSubscriptionReminderEmail(
   params: SubscriptionEmailParams,
 ): RenderedReminderEmail {
   const safeName = escapeHtml(params.serviceName);
   const amountText = formatPlainAmount(params.amount, params.currency);
   const whenPhrase = formatCountdownPhrase(params.daysRemaining);
-  const kindLabel = params.isFreeTrial ? "Free Trial Ending" : "Upcoming Renewal";
-  const hasCancelUrl = isValidHttpUrl(params.cancelUrl);
-  const safeAppUrl = escapeHtml(params.appUrl);
+  const kindLabel = params.isFreeTrial ? "Free Trial Reminder" : "Renewal Reminder";
+  const resolvedAppUrl = resolveAppUrl(params.appUrl);
+  const safeAppUrl = escapeHtml(resolvedAppUrl);
 
   const subject = params.isFreeTrial
-    ? `[Trial Ends ${whenPhrase}] ${params.serviceName} (${amountText})`
-    : `[Renews ${whenPhrase}] ${params.serviceName} (${amountText})`;
-
-  const cancelButtonHtml =
-    hasCancelUrl && params.cancelUrl
-      ? `<p style="margin:24px 0 12px;">
-          <a href="${escapeHtml(params.cancelUrl)}"
-             style="display:inline-block;background-color:#e11d48;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;">
-            Cancel Now
-          </a>
-        </p>`
-      : "";
+    ? `SubGuard Reminder: ${params.serviceName} trial ends ${whenPhrase} (${amountText})`
+    : `SubGuard Reminder: ${params.serviceName} renews ${whenPhrase} (${amountText})`;
 
   const html = `<!doctype html>
 <html lang="en">
@@ -81,7 +81,7 @@ export function buildSubscriptionReminderEmail(
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
       <tr>
         <td style="background:#064e3b;padding:20px 24px;color:#ffffff;">
-          <strong style="font-size:16px;letter-spacing:-0.01em;">SubGuard Alert</strong>
+          <strong style="font-size:16px;letter-spacing:-0.01em;">SubGuard Reminder</strong>
           <span style="display:block;font-size:12px;color:#a7f3d0;margin-top:4px;">${kindLabel}</span>
         </td>
       </tr>
@@ -91,7 +91,7 @@ export function buildSubscriptionReminderEmail(
             ${safeName} ${params.isFreeTrial ? "trial ends" : "renews"} ${whenPhrase}
           </h1>
           <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#475569;">
-            Heads up: your ${params.isFreeTrial ? "free trial" : "subscription"} for <strong>${safeName}</strong> is scheduled for <strong>${escapeHtml(params.targetDate)}</strong>.
+            This is a scheduled reminder that your ${params.isFreeTrial ? "free trial" : "subscription"} for <strong>${safeName}</strong> is dated <strong>${escapeHtml(params.targetDate)}</strong>.
           </p>
           <table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="background:#f1f5f9;border-radius:12px;font-size:14px;">
             <tr>
@@ -99,13 +99,18 @@ export function buildSubscriptionReminderEmail(
               <td align="right" style="font-weight:700;color:#0f172a;">${escapeHtml(amountText)} (${escapeHtml(params.billingCycle)})</td>
             </tr>
             <tr>
-              <td style="color:#64748b;">Target Date</td>
+              <td style="color:#64748b;">Date</td>
               <td align="right" style="font-weight:600;color:#0f172a;">${escapeHtml(params.targetDate)}</td>
             </tr>
           </table>
-          ${cancelButtonHtml}
-          <p style="margin:20px 0 0;font-size:12px;color:#64748b;">
-            Manage your alerts in <a href="${safeAppUrl}/settings" style="color:#059669;text-decoration:underline;">SubGuard Settings</a>.
+          <p style="margin:24px 0 16px;">
+            <a href="${safeAppUrl}"
+               style="display:inline-block;background-color:#059669;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;">
+              View in SubGuard
+            </a>
+          </p>
+          <p style="margin:20px 0 0;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.5;color:#64748b;">
+            ${REMINDER_FOOTER_NOTE}
           </p>
         </td>
       </tr>
@@ -113,20 +118,19 @@ export function buildSubscriptionReminderEmail(
   </body>
 </html>`;
 
-  const textLines = [
-    `SubGuard Alert — ${kindLabel}`,
+  const text = [
+    `SubGuard Reminder — ${kindLabel}`,
     `${params.serviceName} ${params.isFreeTrial ? "trial ends" : "renews"} ${whenPhrase} on ${params.targetDate}.`,
     `Amount: ${amountText} (${params.billingCycle})`,
-  ];
-  if (hasCancelUrl && params.cancelUrl) {
-    textLines.push(`Cancel Now: ${params.cancelUrl}`);
-  }
-  textLines.push(`Manage alerts: ${params.appUrl}/settings`);
+    `View in SubGuard: ${resolvedAppUrl}`,
+    "",
+    REMINDER_FOOTER_NOTE,
+  ].join("\n");
 
   return {
     subject,
     html,
-    text: textLines.join("\n"),
+    text,
   };
 }
 
@@ -135,7 +139,9 @@ export function buildWarrantyReminderEmail(
 ): RenderedReminderEmail {
   const safeProduct = escapeHtml(params.productName);
   const whenPhrase = formatCountdownPhrase(params.daysRemaining);
-  const subject = `[Warranty Expiring ${whenPhrase}] ${params.productName}`;
+  const resolvedAppUrl = resolveAppUrl(params.appUrl);
+  const safeAppUrl = escapeHtml(resolvedAppUrl);
+  const subject = `SubGuard Reminder: ${params.productName} warranty expires ${whenPhrase}`;
 
   const priceRow =
     params.price !== null
@@ -157,9 +163,9 @@ export function buildWarrantyReminderEmail(
   <body style="margin:0;padding:24px;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
       <tr>
-        <td style="background:#92400e;padding:20px 24px;color:#ffffff;">
-          <strong style="font-size:16px;">SubGuard Warranty Alert</strong>
-          <span style="display:block;font-size:12px;color:#fde68a;margin-top:4px;">14-Day Claim Window Notice</span>
+        <td style="background:#064e3b;padding:20px 24px;color:#ffffff;">
+          <strong style="font-size:16px;letter-spacing:-0.01em;">SubGuard Reminder</strong>
+          <span style="display:block;font-size:12px;color:#a7f3d0;margin-top:4px;">Warranty Coverage Reminder</span>
         </td>
       </tr>
       <tr>
@@ -168,7 +174,7 @@ export function buildWarrantyReminderEmail(
             ${safeProduct} warranty expires ${whenPhrase}
           </h1>
           <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#475569;">
-            Your coverage for <strong>${safeProduct}</strong>${params.retailer ? ` (${escapeHtml(params.retailer)})` : ""} expires on <strong>${escapeHtml(params.expiryDate)}</strong>. Inspect your device now if you need to file a warranty claim.
+            Your coverage for <strong>${safeProduct}</strong>${params.retailer ? ` (${escapeHtml(params.retailer)})` : ""} ends on <strong>${escapeHtml(params.expiryDate)}</strong>. You can review your stored warranty and receipt details anytime.
           </p>
           <table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="background:#f1f5f9;border-radius:12px;font-size:14px;">
             <tr>
@@ -177,16 +183,19 @@ export function buildWarrantyReminderEmail(
             </tr>
             <tr>
               <td style="color:#64748b;">Expires</td>
-              <td align="right" style="font-weight:700;color:#92400e;">${escapeHtml(params.expiryDate)}</td>
+              <td align="right" style="font-weight:700;color:#0f172a;">${escapeHtml(params.expiryDate)}</td>
             </tr>
             ${priceRow}
             ${serialRow}
           </table>
-          <p style="margin:20px 0 0;">
-            <a href="${escapeHtml(params.appUrl)}/warranties"
+          <p style="margin:24px 0 16px;">
+            <a href="${safeAppUrl}"
                style="display:inline-block;background-color:#059669;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;">
-              Open Warranty Vault
+              View in SubGuard
             </a>
+          </p>
+          <p style="margin:20px 0 0;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.5;color:#64748b;">
+            ${REMINDER_FOOTER_NOTE}
           </p>
         </td>
       </tr>
@@ -195,13 +204,15 @@ export function buildWarrantyReminderEmail(
 </html>`;
 
   const text = [
-    `SubGuard Warranty Alert`,
+    `SubGuard Reminder — Warranty Coverage Reminder`,
     `Your warranty for ${params.productName} expires ${whenPhrase} (${params.expiryDate}).`,
     `Purchased: ${params.purchaseDate}`,
     params.serialNumber ? `Serial: ${params.serialNumber}` : "",
-    `View receipt & details: ${params.appUrl}/warranties`,
+    `View in SubGuard: ${resolvedAppUrl}`,
+    "",
+    REMINDER_FOOTER_NOTE,
   ]
-    .filter(Boolean)
+    .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
     .join("\n");
 
   return { subject, html, text };

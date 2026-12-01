@@ -39,6 +39,7 @@ export interface EmailSender {
   send: (payload: {
     from: string;
     to: string;
+    replyTo?: string;
     subject: string;
     html: string;
     text: string;
@@ -176,6 +177,7 @@ export function createGmailSmtpSender(config: {
         await transporter.sendMail({
           from: payload.from,
           to: payload.to,
+          replyTo: payload.replyTo ?? config.user,
           subject: payload.subject,
           html: payload.html,
           text: payload.text,
@@ -196,6 +198,7 @@ export interface ExecuteReminderOptions {
   supabase: SupabaseClient;
   emailSender: EmailSender | null;
   fromEmail: string;
+  replyTo?: string;
   appUrl: string;
   todayIso?: string;
 }
@@ -204,6 +207,7 @@ async function dispatchAndMark<T extends { recipientEmail: string }>(
   items: T[],
   emailSender: EmailSender,
   fromEmail: string,
+  replyTo: string | undefined,
   render: (item: T) => RenderedReminderEmail,
   markReminded: (item: T) => Promise<{ error: { message: string } | null }>,
   label: (item: T) => string,
@@ -216,6 +220,7 @@ async function dispatchAndMark<T extends { recipientEmail: string }>(
     const { error: sendError } = await emailSender.send({
       from: fromEmail,
       to: item.recipientEmail,
+      replyTo,
       subject: email.subject,
       html: email.html,
       text: email.text,
@@ -292,6 +297,7 @@ export async function executeReminderRun(
     dueSubs,
     options.emailSender,
     options.fromEmail,
+    options.replyTo,
     (item) =>
       buildSubscriptionReminderEmail({
         serviceName: item.subscription.name,
@@ -317,6 +323,7 @@ export async function executeReminderRun(
     dueWarranties,
     options.emailSender,
     options.fromEmail,
+    options.replyTo,
     (item) =>
       buildWarrantyReminderEmail({
         productName: item.warranty.productName,
