@@ -23,13 +23,29 @@ export const metadata: Metadata = {
   description:
     "Protect yourself from unwanted subscription renewals, forgotten free trials, and lost product warranties.",
   manifest: "/manifest.webmanifest",
+  applicationName: "SubGuard",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "SubGuard",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   icons: {
-    icon: "/icons/icon.svg",
-    apple: "/icons/icon.svg",
+    icon: [
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
     { media: "(prefers-color-scheme: dark)", color: "#090d16" },

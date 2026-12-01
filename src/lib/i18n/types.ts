@@ -236,4 +236,15 @@ export interface TranslationDictionary {
     magicLinkFailed: string;
     supabaseUnavailable: string;
   };
+  pwa: {
+    installButton: string;
+    installShort: string;
+    installCardTitle: string;
+    installCardDesc: string;
+    iosTitle: string;
+    iosSubtitle: string;
+    iosStepShare: string;
+    iosStepAddHome: string;
+    iosGotIt: string;
+  };
 }

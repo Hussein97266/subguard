@@ -258,4 +258,15 @@ export const ar: TranslationDictionary = {
     magicLinkFailed: "تعذر إرسال رابط الدخول.",
     supabaseUnavailable: "إعدادات Supabase غير مهيأة.",
   },
+  pwa: {
+    installButton: "تثبيت التطبيق",
+    installShort: "تثبيت",
+    installCardTitle: "تثبيت تطبيق SubGuard",
+    installCardDesc: "أضف SubGuard إلى الشاشة الرئيسية للوصول السريع وتشغيله كتطبيق مستقل بملء الشاشة.",
+    iosTitle: "تثبيت SubGuard على iPhone / iPad",
+    iosSubtitle: "يمكنك التثبيت من متصفح Safari بخطوتين:",
+    iosStepShare: "اضغط على أيقونة «مشاركة» (Share) في شريط المتصفح.",
+    iosStepAddHome: "اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen) ثم اضغط إضافة.",
+    iosGotIt: "فهمت",
+  },
 };

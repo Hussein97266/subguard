@@ -14,6 +14,7 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { useAppData } from "@/context/AppDataContext";
 import { useI18n } from "@/context/I18nContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -57,7 +58,9 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      {/* Account & Sync Mode */}
+      {/* Account & Cloud Sync */}
+      <InstallAppButton variant="card" />
+
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">

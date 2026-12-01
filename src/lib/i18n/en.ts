@@ -261,4 +261,15 @@ export const en: TranslationDictionary = {
     magicLinkFailed: "Failed to send magic link.",
     supabaseUnavailable: "Supabase is not configured.",
   },
+  pwa: {
+    installButton: "Install App",
+    installShort: "Install",
+    installCardTitle: "Install SubGuard App",
+    installCardDesc: "Add SubGuard to your home screen for quick launch and full-screen mobile experience.",
+    iosTitle: "Install SubGuard on iPhone / iPad",
+    iosSubtitle: "Install directly from Safari in two quick taps:",
+    iosStepShare: "Tap the Share icon at the bottom (or top) of Safari.",
+    iosStepAddHome: 'Choose "Add to Home Screen", then tap Add.',
+    iosGotIt: "Got it",
+  },
 };

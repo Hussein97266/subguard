@@ -16,6 +16,7 @@ import {
 import { useAppData } from "@/context/AppDataContext";
 import { useI18n } from "@/context/I18nContext";
 import { useTheme } from "@/context/ThemeContext";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { AuthModal } from "./AuthModal";
 import { GuestSyncBanner } from "./GuestSyncBanner";
 
@@ -121,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Responsive Top Header Bar (Desktop & Mobile) */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:px-6">
+        <header className="safe-header-top sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-4 pb-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link href="/" className="flex items-center gap-2.5 md:hidden">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
@@ -140,12 +141,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <InstallAppButton variant="header" />
+
             <button
               type="button"
               onClick={toggleLocale}
               aria-label={t.common.language}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:px-3"
             >
               <Languages className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span
@@ -175,7 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label={
                 resolvedTheme === "dark" ? t.common.lightMode : t.common.darkMode
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {resolvedTheme === "dark" ? (
                 <>
@@ -194,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <GuestSyncBanner />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
+        <main className="pb-mobile-nav-safe mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 md:pb-8">
           {children}
         </main>
       </div>
@@ -202,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label={t.nav.mobileNav}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden"
+        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden"
       >
         <div className="grid grid-cols-4">
           {navItems.map((item) => {
@@ -213,7 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2.5 text-[11px] font-medium transition ${
+                className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition ${
                   active
                     ? "text-emerald-600 dark:text-emerald-400"
                     : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
